@@ -39,6 +39,15 @@ public class JwtTokenProvider {
         return claims.getSubject();
     }
 
+    public String getRoleFromToken(String token){
+        Claims claims = Jwts.parserBuilder()
+            .setSigningKey(getSigningKey())
+            .build().parseClaimsJws(token)
+            .getBody();
+
+            return claims.get("role", String.class);
+    }
+
     //Prüfen ob token gültig ist
 
     public boolean validateToken(String token) {

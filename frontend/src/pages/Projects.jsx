@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getProjects, createProject, deleteProject, changeProjectArchive } from '../services/projectService';
 import {getUsers} from '../services/userService';
+import { useNavigate } from 'react-router-dom';
 
 const Projects = () => {
     const [projects, setProjects] = useState([]);
@@ -13,7 +14,8 @@ const Projects = () => {
     const [showArchived, setShowArchived] = useState(false);
 
     const userRole = localStorage.getItem('role');
-    const isRoleManager = userRole === 'project_manager_role';
+    const isProjectManager = userRole === 'project_manager_role';
+    const navigate = useNavigate();
 
     const fetchProjects = async () => {
         try {
@@ -21,7 +23,7 @@ const Projects = () => {
             const data = await getProjects();
             setProjects(data);
 
-            if(isRoleManager){
+            if(isProjectManager){
                 const userData = await getUsers();
                 setUsers(userData);
             }
@@ -72,9 +74,16 @@ const Projects = () => {
     
     return (
         <div style={{ padding: '15px', margin: '15px' }}>
-            <h3>Neues Projekt anlegen</h3>
-            <form onSubmit={handleCreateProject}>
+            <h2>Projektmanagement</h2>
+            <button
+                onClick={() => navigate('/login')}
+                style={{backgroundColor: 'orange', color: 'black'}}
+                >
+                    Zurück zum Login...
+                    </button>
+        {isProjectManager && (<form onSubmit={handleCreateProject}>
                 <div style={{ margin: '20px' }}>
+                    <h3 style={{alignment: 'center'}}>Name: </h3>
                     <input
                         type='text'
                         placeholder='Projektnamen eingeben...'
@@ -83,25 +92,71 @@ const Projects = () => {
                         required
                     />
                 </div>
-            </form>
-            <div id="Projektbuton" style={{marginBottom: '15px', gap: '20'}}>
-                <h4>Projektfilter..</h4>
+                <div>
+                     <h3 style={{alignment: 'center'}}>Beschreibung: </h3>
+                     <textarea
+                        placeholder='Gebe eine prägnante Beschreribung ein...'
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        />
+                </div>
+
+                <div style={{margin: '15px'}}>
+                    <label style={{display: 'block'}}>
+                        <strong>Mitarbeiter zuweisen!</strong>
+                    </label>
+                    <select
+                        multiple
+                        value={selectedUserIds}
+                        onChange={(e) => {
+                            const options = Array.from(e.target.selectedOptions, opt => Number(opt.value));
+                            setSelectedUserIds(options);
+                        }}
+                        style={{width: '80%'}}
+                        >
+                            {users.map((u) => (
+                                <option key={u.id} value={u.id}>
+                                    {u.username} ({u.userRole})
+                                </option>
+                            ))}
+                    </select>
+                </div>
+
                 <button
-                    type="button"
-                    onClick={() => setShowArchived(false)}
-                    >Aktive Projekte</button>
-                
+                    type='submit'
+                    style={{color: 'blue', width: '30%'}}
+                    >
+                        Projekt erstellen
+                    </button>
+            </form>)}
+            
+            <div style={{margin: '20px'}}>
                 <button
                     type='button'
-                    onClick={() => setShowArchived(true)}>Archivierte Projekte</button>
+                    onClick={() => setShowArchived(false)}
+                    style={{backgroundColor: 'green'}}
+                    >
+                        Aktive Projekte
+                    </button>
+                <button
+                    type='button'
+                    onClick={() => setShowArchived(true)}
+                    style={{backgroundColor: 'yellow',
+                            color: 'black'
+                    }}
+                    >
+                        Archivierte Projekte
+                        </button>
             </div>
+
             {loading ? (
                 <p>Lade Projekte...</p>
-            ) : projects.length === 0 ? (
+            ) : filterProjects.length === 0 ? (
                 <p>Noch keine Projekte verfügbar</p>
             ) : (
                 <ul style={{ margin: '10px', listStyle: 'none' }}>
-                    {projects.map((project) => (
+                    <p>Noch keine {showArchived ? 'archivierten' : 'aktivierten'} Projekte vorhanden.</p>
+                    {filterProjects.map((project) => (
                         <li
                             key={project.id}
                             style={{
@@ -115,13 +170,13 @@ const Projects = () => {
                                 <h4 style={{ font: 'italic' }}>{project.title}</h4>
                                 <p style={{margin: '10px'}}>{project.description}</p>
                             </div>
-                        {isRoleManager && 
+                        {isProjectManager && 
                         (
                             <button onClick={() => handleDeleteProject(project.id)} style={{color: 'red'}}>
                                 Löschen
                                 </button>
                         )}
-                        {isRoleManager &&
+                        {isProjectManager &&
                         (
                             <div id="Buttons">
                                 <button
@@ -137,25 +192,6 @@ const Projects = () => {
                     ))}
                         </ul>
             )}
-            <div>
-                <label style={{marginBottom:'5px'}}>
-                    <strong>Mitarbeiter auswhölen für Projekt</strong>
-                    </label>
-                <select
-                    multiple
-                    value={selectedUserIds}
-                    onChange={(e) => {
-                        const options = Array.form(e.target.selectedOptions, opt => Number(opt.value));
-                        setSelectedUserIds(options);
-                    }}
-                    >
-                    {users.map((u) => (
-                        <option key={u.id} value={u.id}>
-                            {u.username}
-                        </option>
-                    ))}
-                    </select>
-            </div>
         </div>
     );
 };

@@ -6,7 +6,7 @@ export const getProjects = async () => {
 };
 
 export const createProject = async (projectData) => {
-    const response = await api.post('projects' ,projectData);
+    const response = await api.post('projects', projectData);
     return response.data;
 }
 
